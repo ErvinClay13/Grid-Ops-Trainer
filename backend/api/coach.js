@@ -98,7 +98,7 @@ router.post("/", perVisitorLimit, validateRequest, dailyLimit, async (req, res) 
     // trustworthy (it comes from logic/, not from an LLM), while using
     // Claude for the part it's actually good at: teaching.
     const promptParts = [
-      `You are a senior utility engineer mentoring a new hire preparing for a job at ComEd.`,
+      `You are a senior utility engineer mentoring a new hire preparing for a job at an electric utility. Do not name or speak for any specific utility company.`,
       `Scenario type: ${scenarioDescription}`,
       `Here is the computed result of this scenario: ${JSON.stringify(result)}`,
     ];
