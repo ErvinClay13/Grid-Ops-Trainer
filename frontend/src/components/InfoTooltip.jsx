@@ -12,11 +12,21 @@
  *
  * Reusable across any scenario/field — not specific to Load Capacity Check.
  */
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 
 export default function InfoTooltip({ text }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef(null);
+  const popoverRef = useRef(null);
+
+  // Slide the popover left if it would run off the right edge of the screen.
+  useLayoutEffect(() => {
+    if (!open || !popoverRef.current) return;
+    const box = popoverRef.current;
+    box.style.left = "0px";
+    const overflow = box.getBoundingClientRect().right - (document.documentElement.clientWidth - 12);
+    if (overflow > 0) box.style.left = `${-overflow}px`;
+  }, [open]);
 
   useEffect(() => {
     // Runs on every render where `open` changes — only need the listener
@@ -27,8 +37,15 @@ export default function InfoTooltip({ text }) {
         setOpen(false);
       }
     }
+    function handleEscape(event) {
+      if (event.key === "Escape") setOpen(false);
+    }
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
   }, []);
 
   return (
@@ -39,8 +56,8 @@ export default function InfoTooltip({ text }) {
         aria-expanded={open}
         aria-label="More info"
         style={{
-          width: "18px",
-          height: "18px",
+          width: "22px",
+          height: "22px",
           borderRadius: "50%",
           border: "1px solid var(--text-dim)",
           background: open ? "var(--accent)" : "transparent",
@@ -57,10 +74,10 @@ export default function InfoTooltip({ text }) {
 
       {open && (
         <div
+          ref={popoverRef}
           style={{
             position: "absolute",
-            top: "26px",
-            left: 0,
+            top: "28px",
             zIndex: 20,
             width: "230px",
             background: "var(--panel)",

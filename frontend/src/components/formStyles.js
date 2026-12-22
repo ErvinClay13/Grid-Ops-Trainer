@@ -9,11 +9,11 @@
 export const inputStyle = {
   background: "var(--panel-2)",
   border: "1px solid var(--border)",
-  borderRadius: "4px",
+  borderRadius: "6px",
   padding: "10px 12px",
   color: "var(--text)",
   fontFamily: "var(--font-body)",
-  fontSize: "0.9rem",
+  fontSize: "1rem", // under 16px, iPhones zoom the page when a field is tapped
 };
 
 export const primaryButtonStyle = {
@@ -31,7 +31,7 @@ export const secondaryButtonStyle = {
   border: "1px solid var(--border)",
   color: "var(--text-dim)",
   borderRadius: "6px",
-  padding: "8px 14px",
+  padding: "11px 16px",
   fontSize: "0.85rem",
 };
 
@@ -39,7 +39,7 @@ export const removeButtonStyle = {
   background: "transparent",
   border: "1px solid var(--fail)",
   color: "var(--fail)",
-  borderRadius: "4px",
-  padding: "6px 10px",
+  borderRadius: "6px",
+  padding: "10px 12px",
   fontSize: "0.8rem",
 };

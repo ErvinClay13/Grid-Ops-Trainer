@@ -39,7 +39,7 @@ export default function MathBreakdown({ steps }) {
             <div style={{ fontSize: "0.8rem", color: "var(--text-dim)", marginBottom: "2px" }}>
               {step.label}
             </div>
-            <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--text)" }}>
+            <div style={{ fontFamily: "var(--font-mono)", fontSize: "0.9rem", color: "var(--text)", overflowWrap: "anywhere" }}>
               {step.formula}
             </div>
           </div>

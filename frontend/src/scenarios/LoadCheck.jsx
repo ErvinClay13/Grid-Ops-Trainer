@@ -14,16 +14,16 @@ import { useState } from "react";
 import { evaluateScenario } from "../api";
 import CoachingPanel from "../components/CoachingPanel";
 import ResultReadout from "../components/ResultReadout";
-import InfoTooltip from "../components/InfoTooltip";
+import FieldLabel from "../components/FieldLabel";
+import PageHeader from "../components/PageHeader";
+import Results from "../components/Results";
 import MathBreakdown from "../components/MathBreakdown";
-import { inputStyle, primaryButtonStyle, secondaryButtonStyle, removeButtonStyle } from "../components/formStyles";
-
-const labelStyle = {
-  display: "block",
-  fontSize: "0.85rem",
-  color: "var(--text-dim)",
-  marginBottom: "6px",
-};
+import {
+  inputStyle,
+  primaryButtonStyle,
+  secondaryButtonStyle,
+  removeButtonStyle,
+} from "../components/formStyles";
 
 export default function LoadCheck() {
   const [ratedCapacityKVA, setRatedCapacityKVA] = useState("");
@@ -43,6 +43,15 @@ export default function LoadCheck() {
     const next = [...connectedLoads];
     next[index] = value;
     setConnectedLoads(next);
+  }
+
+  function fillExample() {
+    setRatedCapacityKVA("500");
+    setDiversityFactor("0.7");
+    setConnectedLoads(["150", "180", "165", "40"]);
+    setNewLoadKW("60");
+    setResult(null);
+    setError(null);
   }
 
   async function handleSubmit() {
@@ -100,88 +109,105 @@ export default function LoadCheck() {
 
   return (
     <div>
-      <h2 style={{ fontFamily: "var(--font-display)", marginBottom: "6px" }}>
-        Feeder / Transformer Load Check
-      </h2>
-      <p style={{ color: "var(--text-dim)", marginTop: 0, marginBottom: "24px" }}>
+      <PageHeader title="Feeder / Transformer Load Check" onExample={fillExample}>
         Check whether adding new load — like a cluster of EV chargers — overloads existing equipment.
-      </p>
-
-      <div style={{ display: "flex", gap: "10px", marginBottom: "18px" }}>
-        <div style={{ flex: 1 }}>
-          <label style={labelStyle}>
-            Rated capacity (kVA)
-            <InfoTooltip text="The equipment's nameplate rating — the maximum load it's built to handle, stamped right on the transformer or feeder." />
-          </label>
-          <input
-            type="number"
-            value={ratedCapacityKVA}
-            onChange={(e) => setRatedCapacityKVA(e.target.value)}
-            style={{ ...inputStyle, width: "100%" }}
-          />
+      </PageHeader>
+      <div className="card">
+        <div className="form-grid">
+          <div>
+            <FieldLabel
+              htmlFor="rated-capacity-kva"
+              tip="The equipment's nameplate rating — the maximum load it's built to handle, stamped right on the transformer or feeder."
+            >
+              Rated capacity (kVA)
+            </FieldLabel>
+            <input
+              id="rated-capacity-kva"
+              type="number"
+              inputMode="decimal"
+              value={ratedCapacityKVA}
+              onChange={(e) => setRatedCapacityKVA(e.target.value)}
+              style={{ ...inputStyle, width: "100%" }}
+            />
+          </div>
+          <div>
+            <FieldLabel
+              htmlFor="diversity-factor"
+              tip="Accounts for the fact that not every customer uses full load at the same time. A lower number means less overlap in usage; closer to 1 means loads tend to peak together."
+            >
+              Diversity factor (0–1)
+            </FieldLabel>
+            <input
+              id="diversity-factor"
+              type="number"
+              inputMode="decimal"
+              step="0.01"
+              value={diversityFactor}
+              onChange={(e) => setDiversityFactor(e.target.value)}
+              style={{ ...inputStyle, width: "100%" }}
+            />
+          </div>
         </div>
-        <div style={{ flex: 1 }}>
-          <label style={labelStyle}>
-            Diversity factor (0–1)
-            <InfoTooltip text="Accounts for the fact that not every customer uses full load at the same time. A lower number means less overlap in usage; closer to 1 means loads tend to peak together." />
-          </label>
-          <input
-            type="number"
-            step="0.01"
-            value={diversityFactor}
-            onChange={(e) => setDiversityFactor(e.target.value)}
-            style={{ ...inputStyle, width: "100%" }}
-          />
-        </div>
-      </div>
 
-      <label style={labelStyle}>
-        Existing connected loads (kW)
-        <InfoTooltip text="The load already on this equipment from current customers. Add one entry per load source, or just a few representative values." />
-      </label>
-      {connectedLoads.map((load, i) => (
-        <div key={i} style={{ display: "flex", gap: "10px", marginBottom: "8px" }}>
-          <input
-            type="number"
-            placeholder={`Load ${i + 1} (kW)`}
-            value={load}
-            onChange={(e) => updateLoad(i, e.target.value)}
-            style={{ ...inputStyle, flex: 1 }}
-          />
-          {connectedLoads.length > 1 && (
-            <button onClick={() => setConnectedLoads(connectedLoads.filter((_, idx) => idx !== i))} style={removeButtonStyle}>
-              Remove
-            </button>
-          )}
-        </div>
-      ))}
-      <button onClick={() => setConnectedLoads([...connectedLoads, ""])} style={secondaryButtonStyle}>
-        + Add another load
-      </button>
-
-      <div style={{ marginTop: "18px" }}>
-        <label style={labelStyle}>
-          Proposed new load (kW)
-          <InfoTooltip text="The new load you're considering adding — for example, a cluster of EV chargers being installed on this circuit." />
-        </label>
-        <input
-          type="number"
-          value={newLoadKW}
-          onChange={(e) => setNewLoadKW(e.target.value)}
-          style={{ ...inputStyle, width: "100%" }}
-        />
-      </div>
-
-      <div style={{ marginTop: "20px" }}>
-        <button onClick={handleSubmit} disabled={loading} style={primaryButtonStyle}>
-          {loading ? "Calculating…" : "Check load capacity"}
+        <FieldLabel tip="The load already on this equipment from current customers. Add one entry per load source, or just a few representative values.">
+          Existing connected loads (kW)
+        </FieldLabel>
+        {connectedLoads.map((load, i) => (
+          <div key={i} style={{ display: "flex", gap: "10px", marginBottom: "8px" }}>
+            <input
+              type="number"
+              inputMode="decimal"
+              placeholder={`Load ${i + 1} (kW)`}
+              aria-label={`Existing load ${i + 1} in kW`}
+              value={load}
+              onChange={(e) => updateLoad(i, e.target.value)}
+              style={{ ...inputStyle, flex: 1, minWidth: 0 }}
+            />
+            {connectedLoads.length > 1 && (
+              <button
+                onClick={() => setConnectedLoads(connectedLoads.filter((_, idx) => idx !== i))}
+                style={removeButtonStyle}
+              >
+                Remove
+              </button>
+            )}
+          </div>
+        ))}
+        <button onClick={() => setConnectedLoads([...connectedLoads, ""])} style={secondaryButtonStyle}>
+          + Add another load
         </button>
-      </div>
 
-      {error && <p style={{ color: "var(--fail)", marginTop: "14px" }}>{error}</p>}
+        <div style={{ marginTop: "18px" }}>
+          <FieldLabel
+            htmlFor="proposed-new-load-kw"
+            tip="The new load you're considering adding — for example, a cluster of EV chargers being installed on this circuit."
+          >
+            Proposed new load (kW)
+          </FieldLabel>
+          <input
+            id="proposed-new-load-kw"
+            type="number"
+            inputMode="decimal"
+            value={newLoadKW}
+            onChange={(e) => setNewLoadKW(e.target.value)}
+            style={{ ...inputStyle, width: "100%" }}
+          />
+        </div>
+
+        <div style={{ marginTop: "20px" }}>
+          <button onClick={handleSubmit} disabled={loading} style={primaryButtonStyle}>
+            {loading ? "Calculating…" : "Check load capacity"}
+          </button>
+        </div>
+      </div>
+      {error && (
+        <p className="error-text" role="alert">
+          {error}
+        </p>
+      )}
 
       {result && (
-        <>
+        <Results>
           <ResultReadout
             verdict={result.verdict}
             isGood={!result.isOverloaded}
@@ -201,9 +227,8 @@ export default function LoadCheck() {
             </button>
           )}
           {showMath && <MathBreakdown steps={buildMathSteps()} />}
-        </>
+        </Results>
       )}
     </div>
   );
 }
- 

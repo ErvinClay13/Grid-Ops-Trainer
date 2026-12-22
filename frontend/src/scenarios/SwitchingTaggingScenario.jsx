@@ -4,15 +4,16 @@
 import { useState } from "react";
 import CoachingPanel from "../components/CoachingPanel";
 import InfoTooltip from "../components/InfoTooltip";
+import PageHeader from "../components/PageHeader";
 import { primaryButtonStyle, secondaryButtonStyle } from "../components/formStyles";
 
 // Functional status colors - these carry fixed safety meaning (like a real
 // one-line diagram legend) rather than following the app's accent theme.
 const STATE_COLORS = {
-  closed: "#1D9E75", // energized
-  open: "#6b6f76", // de-energized
-  tagged: "#E24B4A", // tagged / locked out
-  cleared: "#378ADD", // cleared for work
+  closed: "#15795A", // energized
+  open: "#62666D", // de-energized
+  tagged: "#C73231", // tagged / locked out
+  cleared: "#2A6DB3", // cleared for work
 };
 
 const STATE_LABELS = {
@@ -21,28 +22,30 @@ const STATE_LABELS = {
   tagged: "Tagged (locked out)",
 };
 
-function SwitchNode({ state, label, onClick }) {
+function SwitchNode({ name, state, label, onClick }) {
   return (
     <div style={{ textAlign: "center" }}>
       <button
         onClick={onClick}
+        disabled={state === "tagged"}
+        aria-label={`${name}: ${STATE_LABELS[state]}`}
         style={{
-          width: "60px",
-          height: "60px",
+          width: "68px",
+          height: "68px",
           borderRadius: "50%",
           border: "none",
           background: STATE_COLORS[state],
           color: "#fff",
-          fontSize: "0.65rem",
+          fontSize: "0.75rem",
+          fontWeight: 600,
           fontFamily: "var(--font-body)",
-          cursor: "pointer",
+          cursor: state === "tagged" ? "default" : "pointer",
+          transition: "background 0.2s",
         }}
       >
-        {state === "closed" ? "CLOSED" : state === "open" ? "OPEN" : "TAG"}
+        {state === "closed" ? "CLOSED" : state === "open" ? "OPEN" : "TAGGED"}
       </button>
-      <div style={{ fontSize: "0.8rem", color: "var(--text-dim)", marginTop: "6px" }}>
-        {label}
-      </div>
+      <div style={{ fontSize: "0.8rem", color: "var(--text-dim)", marginTop: "6px" }}>{label}</div>
     </div>
   );
 }
@@ -74,13 +77,20 @@ export default function SwitchingTaggingScenario() {
   }
 
   const bothTagged = switchA === "tagged" && switchB === "tagged";
+  const nextStep = clearanceConfirmed
+    ? "The crew is cleared to work. Press Restore when the job is done."
+    : bothTagged
+      ? "Both switches are tagged. Confirm clearance."
+      : switchA === "closed" || switchB === "closed"
+        ? "Open both switches to de-energize the work zone."
+        : "Both switches are open. Tag them so nobody closes them.";
   const workZoneColor = clearanceConfirmed
     ? STATE_COLORS.cleared
     : bothTagged
-    ? STATE_COLORS.tagged
-    : switchA === "closed" || switchB === "closed"
-    ? STATE_COLORS.closed
-    : STATE_COLORS.open;
+      ? STATE_COLORS.tagged
+      : switchA === "closed" || switchB === "closed"
+        ? STATE_COLORS.closed
+        : STATE_COLORS.open;
 
   function confirmClearance() {
     if (!bothTagged) return; // guard: cannot confirm clearance early
@@ -117,48 +127,28 @@ export default function SwitchingTaggingScenario() {
 
   return (
     <div>
-      <h1
-        style={{
-          fontFamily: "var(--font-display)",
-          fontSize: "1.4rem",
-          marginBottom: "6px",
-        }}
-      >
-        Switching & Safety Tagging
-      </h1>
-      <p style={{ color: "var(--text-dim)", fontSize: "0.9rem", marginBottom: "28px" }}>
-        Isolate the work zone, apply tags, and confirm clearance before the crew
-        can work. Reverse the sequence with Restore when the job is done.
-      </p>
+      <PageHeader title="Switching & Safety Tagging">
+        Isolate the work zone, apply tags, and confirm clearance before the crew can work. Reverse the
+        sequence with Restore when the job is done.
+      </PageHeader>
 
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "14px",
-          background: "var(--panel-2)",
-          border: "1px solid var(--border)",
-          borderRadius: "6px",
-          padding: "28px 24px",
-          marginBottom: "20px",
-        }}
-      >
-        <div style={{ textAlign: "center", color: "var(--text-dim)", fontSize: "0.8rem" }}>
-          Source
-        </div>
-        <div style={{ width: "24px", height: "3px", background: "var(--border)" }} />
+      <div className="one-line">
+        <div style={{ textAlign: "center", color: "var(--text-dim)", fontSize: "0.8rem" }}>Source</div>
+        <div className="wire" />
 
         <SwitchNode
+          name="Switch A"
           state={switchA}
           label={
             <>
-              Switch A <InfoTooltip text="Click to advance: closed -> open -> tagged" />
+              Switch A{" "}
+              <InfoTooltip text="Press to move one step: closed, then open, then tagged. A switch must be open before it can be tagged." />
             </>
           }
           onClick={() => advanceSwitch("A")}
         />
 
-        <div style={{ width: "24px", height: "3px", background: "var(--border)" }} />
+        <div className="wire" />
 
         <div
           style={{
@@ -177,22 +167,22 @@ export default function SwitchingTaggingScenario() {
           Work Zone
         </div>
 
-        <div style={{ width: "24px", height: "3px", background: "var(--border)" }} />
+        <div className="wire" />
 
         <SwitchNode
+          name="Switch B"
           state={switchB}
           label={
             <>
-              Switch B <InfoTooltip text="Click to advance: closed -> open -> tagged" />
+              Switch B{" "}
+              <InfoTooltip text="Press to move one step: closed, then open, then tagged. A switch must be open before it can be tagged." />
             </>
           }
           onClick={() => advanceSwitch("B")}
         />
 
-        <div style={{ width: "24px", height: "3px", background: "var(--border)" }} />
-        <div style={{ textAlign: "center", color: "var(--text-dim)", fontSize: "0.8rem" }}>
-          Load
-        </div>
+        <div className="wire" />
+        <div style={{ textAlign: "center", color: "var(--text-dim)", fontSize: "0.8rem" }}>Load</div>
       </div>
 
       <div style={{ marginBottom: "20px" }}>
@@ -201,6 +191,8 @@ export default function SwitchingTaggingScenario() {
             key={key}
             style={{
               marginRight: "18px",
+              display: "inline-block",
+              marginBottom: "6px",
               fontSize: "0.8rem",
               color: "var(--text-dim)",
             }}
@@ -220,7 +212,11 @@ export default function SwitchingTaggingScenario() {
         ))}
       </div>
 
-      <div style={{ display: "flex", gap: "10px", marginBottom: "24px" }}>
+      <p className="next-step" role="status">
+        {nextStep}
+      </p>
+
+      <div style={{ display: "flex", gap: "10px", marginBottom: "24px", flexWrap: "wrap" }}>
         <button
           onClick={confirmClearance}
           disabled={!bothTagged || clearanceConfirmed}
@@ -287,10 +283,7 @@ export default function SwitchingTaggingScenario() {
       </div>
 
       {clearanceConfirmed && (
-        <CoachingPanel
-          scenarioType="switchingTagging"
-          result={{ switchA, switchB, clearanceConfirmed }}
-        />
+        <CoachingPanel scenarioType="switchingTagging" result={{ switchA, switchB, clearanceConfirmed }} />
       )}
     </div>
   );
