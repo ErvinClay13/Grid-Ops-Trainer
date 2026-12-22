@@ -12,17 +12,23 @@ import { useState } from "react";
 import { evaluateScenario } from "../api";
 import CoachingPanel from "../components/CoachingPanel";
 import InfoTooltip from "../components/InfoTooltip";
+import FieldLabel from "../components/FieldLabel";
+import PageHeader from "../components/PageHeader";
+import Results from "../components/Results";
 import MathBreakdown from "../components/MathBreakdown";
-import { inputStyle, primaryButtonStyle, secondaryButtonStyle, removeButtonStyle } from "../components/formStyles";
+import {
+  inputStyle,
+  primaryButtonStyle,
+  secondaryButtonStyle,
+  removeButtonStyle,
+} from "../components/formStyles";
 
-const labelStyle = {
-  display: "block",
-  fontSize: "0.85rem",
-  color: "var(--text-dim)",
-  marginBottom: "6px",
+const EMPTY_SITE = {
+  name: "",
+  customersAffected: "",
+  estimatedRepairTimeHours: "",
+  isCriticalFacility: false,
 };
-
-const EMPTY_SITE = { name: "", customersAffected: "", estimatedRepairTimeHours: "", isCriticalFacility: false };
 
 export default function Restoration() {
   const [sites, setSites] = useState([{ ...EMPTY_SITE }, { ...EMPTY_SITE }]);
@@ -43,6 +49,31 @@ export default function Restoration() {
 
   function removeSite(index) {
     setSites(sites.filter((_, i) => i !== index));
+  }
+
+  function fillExample() {
+    setSites([
+      {
+        name: "Feeder 12",
+        customersAffected: "500",
+        estimatedRepairTimeHours: "2",
+        isCriticalFacility: false,
+      },
+      {
+        name: "Hospital tie",
+        customersAffected: "50",
+        estimatedRepairTimeHours: "3",
+        isCriticalFacility: true,
+      },
+      {
+        name: "Feeder 7",
+        customersAffected: "120",
+        estimatedRepairTimeHours: "4",
+        isCriticalFacility: false,
+      },
+    ]);
+    setResult(null);
+    setError(null);
   }
 
   async function handleSubmit() {
@@ -82,34 +113,25 @@ export default function Restoration() {
 
   return (
     <div>
-      <h2 style={{ fontFamily: "var(--font-display)", marginBottom: "6px" }}>
-        Storm Restoration Prioritization
-      </h2>
-      <p style={{ color: "var(--text-dim)", marginTop: 0, marginBottom: "24px" }}>
+      <PageHeader title="Storm Restoration Prioritization" onExample={fillExample}>
         A storm has knocked out multiple sites at once. Rank the order crews should restore power.
-      </p>
+      </PageHeader>
 
       {sites.map((site, i) => (
-        <div
-          key={i}
-          style={{
-            background: "var(--panel)",
-            border: "1px solid var(--border)",
-            borderRadius: "6px",
-            padding: "16px",
-            marginBottom: "12px",
-          }}
-        >
-          <div style={{ marginBottom: "10px" }}>
-            <label style={labelStyle}>
+        <div key={i} className="card site-card">
+          <div style={{ marginBottom: "16px" }}>
+            <FieldLabel
+              htmlFor={`site-name-${i}`}
+              tip="A label for this site — e.g. a feeder or substation name. Doesn't affect the math, just identifies the row."
+            >
               Site name
-              <InfoTooltip text="A label for this site — e.g. a feeder or substation name. Doesn't affect the math, just identifies the row." />
-            </label>
+            </FieldLabel>
             <div style={{ display: "flex", gap: "10px" }}>
               <input
+                id={`site-name-${i}`}
                 value={site.name}
                 onChange={(e) => updateSite(i, "name", e.target.value)}
-                style={{ ...inputStyle, flex: 1 }}
+                style={{ ...inputStyle, flex: 1, minWidth: 0 }}
               />
               {sites.length > 1 && (
                 <button onClick={() => removeSite(i)} style={removeButtonStyle}>
@@ -119,26 +141,28 @@ export default function Restoration() {
             </div>
           </div>
 
-          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-            <div style={{ flex: 1, minWidth: "160px" }}>
-              <label style={labelStyle}>
+          <div className="form-grid">
+            <div>
+              <FieldLabel htmlFor={`site-customers-${i}`} tip="How many customers lost power at this site.">
                 Customers affected
-                <InfoTooltip text="How many customers lost power at this site." />
-              </label>
+              </FieldLabel>
               <input
+                id={`site-customers-${i}`}
                 type="number"
+                inputMode="decimal"
                 value={site.customersAffected}
                 onChange={(e) => updateSite(i, "customersAffected", e.target.value)}
                 style={{ ...inputStyle, width: "100%" }}
               />
             </div>
-            <div style={{ flex: 1, minWidth: "160px" }}>
-              <label style={labelStyle}>
+            <div>
+              <FieldLabel htmlFor={`site-hours-${i}`} tip="How many hours a crew needs to fix this site.">
                 Estimated repair time (hrs)
-                <InfoTooltip text="How many hours a crew needs to fix this site." />
-              </label>
+              </FieldLabel>
               <input
+                id={`site-hours-${i}`}
                 type="number"
+                inputMode="decimal"
                 value={site.estimatedRepairTimeHours}
                 onChange={(e) => updateSite(i, "estimatedRepairTimeHours", e.target.value)}
                 style={{ ...inputStyle, width: "100%" }}
@@ -169,13 +193,17 @@ export default function Restoration() {
         </button>
       </div>
 
-      {error && <p style={{ color: "var(--fail)", marginTop: "14px" }}>{error}</p>}
+      {error && (
+        <p className="error-text" role="alert">
+          {error}
+        </p>
+      )}
 
       {result && (
-        <div style={{ marginTop: "24px" }}>
+        <Results>
           {result.map((site) => (
             <div
-              key={site.name}
+              key={site.rank}
               style={{
                 display: "flex",
                 justifyContent: "space-between",
@@ -205,7 +233,7 @@ export default function Restoration() {
             </button>
           )}
           {showMath && <MathBreakdown steps={buildMathSteps()} />}
-        </div>
+        </Results>
       )}
     </div>
   );

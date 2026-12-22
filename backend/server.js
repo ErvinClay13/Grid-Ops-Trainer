@@ -24,6 +24,10 @@ const coachRoute = require("./api/coach");
 
 const app = express();
 
+// Render sits in front of this server. Trusting that one proxy lets the rate
+// limiter see the visitor's address instead of Render's.
+app.set("trust proxy", 1);
+
 app.use(cors());
 app.use(express.json());
 
@@ -43,6 +47,11 @@ app.use("/api/coach", coachRoute);
 // same fix you already applied in Grid Toolkit for Render compatibility.
 const PORT = process.env.PORT || 3002;
 
-app.listen(PORT, () => {
-  console.log(`Grid Ops Trainer backend running on port ${PORT}`);
-});
+// Only start listening when run directly, so the tests can load the app.
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Grid Ops Trainer backend running on port ${PORT}`);
+  });
+}
+
+module.exports = app;

@@ -21,7 +21,7 @@ export default function ResultReadout({ verdict, isGood, metrics }) {
         background: "var(--panel-2)",
         borderRadius: "6px",
         padding: "20px 24px",
-        marginTop: "20px",
+        marginTop: 0,
       }}
     >
       <div
@@ -43,12 +43,13 @@ export default function ResultReadout({ verdict, isGood, metrics }) {
             style={{
               display: "flex",
               justifyContent: "space-between",
+              gap: "16px",
               fontFamily: "var(--font-mono)",
               fontSize: "0.95rem",
             }}
           >
             <span style={{ color: "var(--text-dim)" }}>{m.label}</span>
-            <span style={{ color: "var(--text)" }}>{m.value}</span>
+            <span style={{ color: "var(--text)", whiteSpace: "nowrap" }}>{m.value}</span>
           </div>
         ))}
       </div>

@@ -8,16 +8,11 @@
 import { useState } from "react";
 import { evaluateScenario } from "../api";
 import CoachingPanel from "../components/CoachingPanel";
-import InfoTooltip from "../components/InfoTooltip";
+import FieldLabel from "../components/FieldLabel";
+import PageHeader from "../components/PageHeader";
+import Results from "../components/Results";
 import MathBreakdown from "../components/MathBreakdown";
 import { inputStyle, primaryButtonStyle, secondaryButtonStyle } from "../components/formStyles";
-
-const labelStyle = {
-  display: "block",
-  fontSize: "0.85rem",
-  color: "var(--text-dim)",
-  marginBottom: "6px",
-};
 
 export default function DerImpact() {
   const [circuitCapacityKW, setCircuitCapacityKW] = useState("");
@@ -28,6 +23,14 @@ export default function DerImpact() {
   const [showMath, setShowMath] = useState(false);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+
+  function fillExample() {
+    setCircuitCapacityKW("5000");
+    setCircuitMinDaytimeLoadKW("1200");
+    setSolarCapacityKW("600");
+    setResult(null);
+    setError(null);
+  }
 
   async function handleSubmit() {
     setError(null);
@@ -79,60 +82,73 @@ export default function DerImpact() {
 
   return (
     <div>
-      <h2 style={{ fontFamily: "var(--font-display)", marginBottom: "6px" }}>
-        DER / Solar Interconnection Impact
-      </h2>
-      <p style={{ color: "var(--text-dim)", marginTop: 0, marginBottom: "24px" }}>
+      <PageHeader title="DER / Solar Interconnection Impact" onExample={fillExample}>
         Check a proposed solar interconnection for reverse power flow risk and screening thresholds.
-      </p>
+      </PageHeader>
+      <div className="card">
+        <div className="form-grid">
+          <div>
+            <FieldLabel
+              htmlFor="circuit-capacity-kw"
+              tip="The total rated capacity of the circuit this solar system would connect to."
+            >
+              Circuit capacity (kW)
+            </FieldLabel>
+            <input
+              id="circuit-capacity-kw"
+              type="number"
+              inputMode="decimal"
+              value={circuitCapacityKW}
+              onChange={(e) => setCircuitCapacityKW(e.target.value)}
+              style={{ ...inputStyle, width: "100%" }}
+            />
+          </div>
+          <div>
+            <FieldLabel
+              htmlFor="min-daytime-load-kw"
+              tip="The lightest load this circuit sees during the day — the moment solar output is most likely to exceed everything else being drawn."
+            >
+              Min daytime load (kW)
+            </FieldLabel>
+            <input
+              id="min-daytime-load-kw"
+              type="number"
+              inputMode="decimal"
+              value={circuitMinDaytimeLoadKW}
+              onChange={(e) => setCircuitMinDaytimeLoadKW(e.target.value)}
+              style={{ ...inputStyle, width: "100%" }}
+            />
+          </div>
+          <div>
+            <FieldLabel
+              htmlFor="proposed-solar-capacity-kw"
+              tip="The size of the solar system being proposed for interconnection."
+            >
+              Proposed solar capacity (kW)
+            </FieldLabel>
+            <input
+              id="proposed-solar-capacity-kw"
+              type="number"
+              inputMode="decimal"
+              value={solarCapacityKW}
+              onChange={(e) => setSolarCapacityKW(e.target.value)}
+              style={{ ...inputStyle, width: "100%" }}
+            />
+          </div>
+        </div>
 
-      <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginBottom: "20px" }}>
-        <div style={{ flex: 1, minWidth: "160px" }}>
-          <label style={labelStyle}>
-            Circuit capacity (kW)
-            <InfoTooltip text="The total rated capacity of the circuit this solar system would connect to." />
-          </label>
-          <input
-            type="number"
-            value={circuitCapacityKW}
-            onChange={(e) => setCircuitCapacityKW(e.target.value)}
-            style={{ ...inputStyle, width: "100%" }}
-          />
-        </div>
-        <div style={{ flex: 1, minWidth: "160px" }}>
-          <label style={labelStyle}>
-            Min daytime load (kW)
-            <InfoTooltip text="The lightest load this circuit sees during the day — the moment solar output is most likely to exceed everything else being drawn." />
-          </label>
-          <input
-            type="number"
-            value={circuitMinDaytimeLoadKW}
-            onChange={(e) => setCircuitMinDaytimeLoadKW(e.target.value)}
-            style={{ ...inputStyle, width: "100%" }}
-          />
-        </div>
-        <div style={{ flex: 1, minWidth: "160px" }}>
-          <label style={labelStyle}>
-            Proposed solar capacity (kW)
-            <InfoTooltip text="The size of the solar system being proposed for interconnection." />
-          </label>
-          <input
-            type="number"
-            value={solarCapacityKW}
-            onChange={(e) => setSolarCapacityKW(e.target.value)}
-            style={{ ...inputStyle, width: "100%" }}
-          />
-        </div>
+        <button onClick={handleSubmit} disabled={loading} style={primaryButtonStyle}>
+          {loading ? "Calculating…" : "Assess interconnection"}
+        </button>
       </div>
-
-      <button onClick={handleSubmit} disabled={loading} style={primaryButtonStyle}>
-        {loading ? "Calculating…" : "Assess interconnection"}
-      </button>
-
-      {error && <p style={{ color: "var(--fail)", marginTop: "14px" }}>{error}</p>}
+      {error && (
+        <p className="error-text" role="alert">
+          {error}
+        </p>
+      )}
 
       {result && (
-        <>
+        <Results>
           <div
             style={{
               border: `1px solid ${isGood ? "var(--pass)" : "var(--fail)"}`,
@@ -167,7 +183,7 @@ export default function DerImpact() {
             </button>
           )}
           {showMath && <MathBreakdown steps={buildMathSteps()} />}
-        </>
+        </Results>
       )}
     </div>
   );

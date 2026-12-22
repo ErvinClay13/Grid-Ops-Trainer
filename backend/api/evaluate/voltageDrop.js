@@ -1,27 +1,20 @@
 /**
- * api/evaluate/loadCheck.js
- * ----------------------------
- * HTTP wrapper around logic/loadCheck.js — no math lives here, only
- * request/response handling. See api/evaluate/restoration.js for the
- * full explanation of why this split exists.
+ * api/evaluate/voltageDrop.js
+ * -----------------------------
+ * Translates an HTTP request into a call to logic/voltageDrop.js and the
+ * result back into an HTTP response. No math lives here.
  */
 
 const express = require("express");
 const router = express.Router();
 
-const { checkFeederLoad } = require("../../logic/loadCheck");
+const { calculateVoltageDrop } = require("../../logic/voltageDrop");
 
-// POST /api/evaluate/load-check
+// POST /api/evaluate/voltage-drop
 router.post("/", (req, res) => {
   try {
-    const { ratedCapacityKVA, connectedLoadsKW, diversityFactor, newLoadKW } = req.body;
-
-    const result = checkFeederLoad({
-      ratedCapacityKVA,
-      connectedLoadsKW,
-      diversityFactor,
-      newLoadKW,
-    });
+    const { currentAmps, lengthFt, awgSize, nominalVoltage } = req.body;
+    const result = calculateVoltageDrop({ currentAmps, lengthFt, awgSize, nominalVoltage });
 
     res.json({ success: true, result });
   } catch (error) {

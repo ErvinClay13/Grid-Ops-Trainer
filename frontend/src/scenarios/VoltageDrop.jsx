@@ -9,36 +9,14 @@ import { useState } from "react";
 import { evaluateScenario } from "../api";
 import CoachingPanel from "../components/CoachingPanel";
 import ResultReadout from "../components/ResultReadout";
-import InfoTooltip from "../components/InfoTooltip";
+import FieldLabel from "../components/FieldLabel";
+import PageHeader from "../components/PageHeader";
+import Results from "../components/Results";
 import MathBreakdown from "../components/MathBreakdown";
-import {
-  inputStyle,
-  primaryButtonStyle,
-  secondaryButtonStyle,
-} from "../components/formStyles";
-
-const labelStyle = {
-  display: "block",
-  fontSize: "0.85rem",
-  color: "var(--text-dim)",
-  marginBottom: "6px",
-};
+import { inputStyle, primaryButtonStyle, secondaryButtonStyle } from "../components/formStyles";
 
 // Must match the keys in backend logic/wireResistance.js
-const AWG_OPTIONS = [
-  "14",
-  "12",
-  "10",
-  "8",
-  "6",
-  "4",
-  "2",
-  "1",
-  "1/0",
-  "2/0",
-  "3/0",
-  "4/0",
-];
+const AWG_OPTIONS = ["14", "12", "10", "8", "6", "4", "2", "1", "1/0", "2/0", "3/0", "4/0"];
 
 export default function VoltageDrop() {
   const [currentAmps, setCurrentAmps] = useState("");
@@ -50,6 +28,15 @@ export default function VoltageDrop() {
   const [showMath, setShowMath] = useState(false);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
+
+  function fillExample() {
+    setCurrentAmps("40");
+    setLengthFt("150");
+    setAwgSize("10");
+    setNominalVoltage("240");
+    setResult(null);
+    setError(null);
+  }
 
   async function handleSubmit() {
     setError(null);
@@ -78,16 +65,10 @@ export default function VoltageDrop() {
   function buildMathSteps() {
     if (!result || !submittedInputs) return [];
     const { currentAmps, lengthFt, nominalVoltage } = submittedInputs;
-    const {
-      resistancePer1000Ft,
-      percentVoltageDrop,
-      voltsDropped,
-      maxAcceptablePercent,
-      exceedsLimit,
-    } = result;
+    const { resistancePer1000Ft, percentVoltageDrop, voltsDropped, maxAcceptablePercent, exceedsLimit } =
+      result;
 
     const numerator = 2 * currentAmps * lengthFt * resistancePer1000Ft;
-    const denominator = 1000 * nominalVoltage;
 
     return [
       {
@@ -99,8 +80,7 @@ export default function VoltageDrop() {
         formula: `2 × ${currentAmps}A × ${lengthFt}ft × ${resistancePer1000Ft} = ${round2(numerator)}`,
       },
       {
-        label:
-          "Step 3 — Divide by (1000 × nominal voltage), then ×100 for percent",
+        label: "Step 3 — Divide by (1000 × nominal voltage), then ×100 for percent",
         formula: `${round2(numerator)} ÷ (1000 × ${nominalVoltage}) × 100 = ${percentVoltageDrop}%`,
       },
       {
@@ -122,103 +102,93 @@ export default function VoltageDrop() {
 
   return (
     <div>
-      <h2 style={{ fontFamily: "var(--font-display)", marginBottom: "6px" }}>
-        Voltage Drop Calculation
-      </h2>
-      <p
-        style={{ color: "var(--text-dim)", marginTop: 0, marginBottom: "24px" }}
-      >
-        Check whether a conductor run stays within the acceptable voltage drop
-        limit.
-      </p>
+      <PageHeader title="Voltage Drop Calculation" onExample={fillExample}>
+        Check whether a conductor run stays within the acceptable voltage drop limit.
+      </PageHeader>
+      <div className="card">
+        <div className="form-grid">
+          <div>
+            <FieldLabel
+              htmlFor="current-a"
+              tip="The amount of current, in amps, flowing through the conductor."
+            >
+              Current (A)
+            </FieldLabel>
+            <input
+              id="current-a"
+              type="number"
+              inputMode="decimal"
+              value={currentAmps}
+              onChange={(e) => setCurrentAmps(e.target.value)}
+              style={{ ...inputStyle, width: "100%" }}
+            />
+          </div>
+          <div>
+            <FieldLabel
+              htmlFor="one-way-length-ft"
+              tip="The distance from the source to the load, in one direction. The calculation accounts for the round trip automatically."
+            >
+              One-way length (ft)
+            </FieldLabel>
+            <input
+              id="one-way-length-ft"
+              type="number"
+              inputMode="decimal"
+              value={lengthFt}
+              onChange={(e) => setLengthFt(e.target.value)}
+              style={{ ...inputStyle, width: "100%" }}
+            />
+          </div>
+        </div>
 
-      <div
-        style={{
-          display: "flex",
-          gap: "10px",
-          flexWrap: "wrap",
-          marginBottom: "18px",
-        }}
-      >
-        <div style={{ flex: 1, minWidth: "140px" }}>
-          <label style={labelStyle}>
-            Current (A)
-            <InfoTooltip text="The amount of current, in amps, flowing through the conductor." />
-          </label>
-          <input
-            type="number"
-            value={currentAmps}
-            onChange={(e) => setCurrentAmps(e.target.value)}
-            style={{ ...inputStyle, width: "100%" }}
-          />
+        <div className="form-grid">
+          <div>
+            <FieldLabel
+              htmlFor="wire-gauge-awg"
+              tip="Wire size. Smaller AWG numbers mean thicker wire with less resistance; larger numbers mean thinner wire with more resistance."
+            >
+              Wire gauge (AWG)
+            </FieldLabel>
+            <select
+              id="wire-gauge-awg"
+              value={awgSize}
+              onChange={(e) => setAwgSize(e.target.value)}
+              style={{ ...inputStyle, width: "100%" }}
+            >
+              {AWG_OPTIONS.map((size) => (
+                <option key={size} value={size}>
+                  {size} AWG
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <FieldLabel htmlFor="nominal-voltage" tip="The system's rated voltage, e.g. 120V, 240V, or 480V.">
+              Nominal voltage
+            </FieldLabel>
+            <input
+              id="nominal-voltage"
+              type="number"
+              inputMode="decimal"
+              value={nominalVoltage}
+              onChange={(e) => setNominalVoltage(e.target.value)}
+              style={{ ...inputStyle, width: "100%" }}
+            />
+          </div>
         </div>
-        <div style={{ flex: 1, minWidth: "140px" }}>
-          <label style={labelStyle}>
-            One-way length (ft)
-            <InfoTooltip text="The distance from the source to the load, in one direction. The calculation accounts for the round trip automatically." />
-          </label>
-          <input
-            type="number"
-            value={lengthFt}
-            onChange={(e) => setLengthFt(e.target.value)}
-            style={{ ...inputStyle, width: "100%" }}
-          />
-        </div>
+
+        <button onClick={handleSubmit} disabled={loading} style={primaryButtonStyle}>
+          {loading ? "Calculating…" : "Calculate voltage drop"}
+        </button>
       </div>
-
-      <div
-        style={{
-          display: "flex",
-          gap: "10px",
-          flexWrap: "wrap",
-          marginBottom: "20px",
-        }}
-      >
-        <div style={{ flex: 1, minWidth: "140px" }}>
-          <label style={labelStyle}>
-            Wire gauge (AWG)
-            <InfoTooltip text="Wire size. Smaller AWG numbers mean thicker wire with less resistance; larger numbers mean thinner wire with more resistance." />
-          </label>
-          <select
-            value={awgSize}
-            onChange={(e) => setAwgSize(e.target.value)}
-            style={{ ...inputStyle, width: "100%" }}
-          >
-            {AWG_OPTIONS.map((size) => (
-              <option key={size} value={size}>
-                {size} AWG
-              </option>
-            ))}
-          </select>
-        </div>
-        <div style={{ flex: 1, minWidth: "140px" }}>
-          <label style={labelStyle}>
-            Nominal voltage
-            <InfoTooltip text="The system's rated voltage, e.g. 120V, 240V, or 480V." />
-          </label>
-          <input
-            type="number"
-            value={nominalVoltage}
-            onChange={(e) => setNominalVoltage(e.target.value)}
-            style={{ ...inputStyle, width: "100%" }}
-          />
-        </div>
-      </div>
-
-      <button
-        onClick={handleSubmit}
-        disabled={loading}
-        style={primaryButtonStyle}
-      >
-        {loading ? "Calculating…" : "Calculate voltage drop"}
-      </button>
-
       {error && (
-        <p style={{ color: "var(--fail)", marginTop: "14px" }}>{error}</p>
+        <p className="error-text" role="alert">
+          {error}
+        </p>
       )}
 
       {result && (
-        <>
+        <Results>
           <ResultReadout
             verdict={result.verdict}
             isGood={!result.exceedsLimit}
@@ -241,15 +211,12 @@ export default function VoltageDrop() {
           <CoachingPanel scenarioType="voltageDrop" result={result} />
 
           {!showMath && (
-            <button
-              onClick={() => setShowMath(true)}
-              style={{ ...secondaryButtonStyle, marginTop: "12px" }}
-            >
+            <button onClick={() => setShowMath(true)} style={{ ...secondaryButtonStyle, marginTop: "12px" }}>
               Show the math
             </button>
           )}
           {showMath && <MathBreakdown steps={buildMathSteps()} />}
-        </>
+        </Results>
       )}
     </div>
   );

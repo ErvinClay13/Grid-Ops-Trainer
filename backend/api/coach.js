@@ -19,7 +19,7 @@
  *
  * EXPECTED REQUEST BODY:
  * {
- *   "scenarioType": "restoration" | "loadCheck" | "voltageDrop" | "derImpact",
+ *   "scenarioType": "restoration" | "loadCheck" | "voltageDrop" | "derImpact" | "switchingTagging",
  *   "result": { ... },              // whatever the matching /api/evaluate/* route returned
  *   "traineeReasoning": "optional string — what the trainee THOUGHT before seeing the answer"
  * }
@@ -28,6 +28,11 @@
 const express = require("express");
 const router = express.Router();
 const { client, MODEL } = require("../lib/claudeClient");
+const { perVisitorLimit, dailyLimit } = require("../lib/coachLimits");
+
+// Every request here costs money, so cap how much text one can send.
+const MAX_RESULT_CHARS = 6000;
+const MAX_REASONING_CHARS = 1000;
 
 // Human-readable description of each scenario, used to give Claude context.
 // Keeping this centralized means if you add a 5th scenario later, you only
@@ -41,6 +46,8 @@ const SCENARIO_CONTEXT = {
     "A voltage drop scenario for a conductor run. Checks whether percent voltage drop over a given wire size and length stays under a 5% limit.",
   derImpact:
     "A DER/solar interconnection scenario. Checks for reverse power flow risk (solar capacity vs. minimum daytime circuit load) and whether the proposed solar size exceeds a 15% fast-track screening threshold.",
+  switchingTagging:
+    "A switching and safety tagging scenario. The trainee isolated a work zone between Switch A and Switch B: each switch must be opened (de-energized) before it can be tagged, and both must be tagged before clearance is confirmed and the crew may start work. In the result, switchA and switchB are the switch states and clearanceConfirmed says whether the crew was cleared.",
 };
 
 const VALID_SCENARIO_TYPES = Object.keys(SCENARIO_CONTEXT);
@@ -57,17 +64,31 @@ function validateCoachInput(body) {
   if (!body.result || typeof body.result !== "object") {
     throw new Error('"result" is required and must be the object returned by the matching /api/evaluate/* route.');
   }
+  if (JSON.stringify(body.result).length > MAX_RESULT_CHARS) {
+    throw new Error("That result is too long to explain. Try fewer entries.");
+  }
   // traineeReasoning is optional, but if present, must be a string
   if (body.traineeReasoning !== undefined && typeof body.traineeReasoning !== "string") {
     throw new Error('"traineeReasoning" must be a string if provided.');
   }
+  if (body.traineeReasoning && body.traineeReasoning.length > MAX_REASONING_CHARS) {
+    throw new Error(`Keep your reasoning under ${MAX_REASONING_CHARS} characters.`);
+  }
 }
 
 // POST /api/coach
-router.post("/", async (req, res) => {
+// Order matters: bad requests are rejected before they count toward the daily limit.
+function validateRequest(req, res, next) {
   try {
     validateCoachInput(req.body);
+    next();
+  } catch (error) {
+    res.status(400).json({ success: false, error: error.message });
+  }
+}
 
+router.post("/", perVisitorLimit, validateRequest, dailyLimit, async (req, res) => {
+  try {
     const { scenarioType, result, traineeReasoning } = req.body;
     const scenarioDescription = SCENARIO_CONTEXT[scenarioType];
 
@@ -117,10 +138,13 @@ router.post("/", async (req, res) => {
 
     res.json({ success: true, feedback: feedbackText });
   } catch (error) {
-    // Validation errors (bad input) vs. Anthropic API errors both land here.
-    // In production you may want to distinguish these with different status
-    // codes, but 400 is a reasonable default for a training tool.
-    res.status(400).json({ success: false, error: error.message });
+    // Input was already validated, so this is a Claude API problem. Log the
+    // details here; don't send them to the browser.
+    console.error("Coaching request failed:", error.message);
+    res.status(502).json({
+      success: false,
+      error: "The AI mentor isn't available right now. Please try again in a moment.",
+    });
   }
 });
 

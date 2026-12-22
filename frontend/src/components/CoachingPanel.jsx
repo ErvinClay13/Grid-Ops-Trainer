@@ -3,7 +3,7 @@
  * -------------------
  * A "Get coaching" button that, once clicked, calls the /api/coach route
  * and displays Claude's explanation. Kept as its own component since all
- * four scenarios need the exact same behavior — one button, one loading
+ * the scenarios need the exact same behavior — one button, one loading
  * state, one feedback display.
  *
  * PROPS:
@@ -53,7 +53,7 @@ export default function CoachingPanel({ scenarioType, result }) {
       )}
 
       {error && (
-        <p style={{ color: "var(--fail)", fontSize: "0.9rem", marginTop: "10px" }}>
+        <p role="alert" style={{ color: "var(--fail)", fontSize: "0.9rem", marginTop: "10px" }}>
           {error}
         </p>
       )}
@@ -79,7 +79,7 @@ export default function CoachingPanel({ scenarioType, result }) {
           >
             Mentor notes
           </div>
-          <p style={{ margin: 0, lineHeight: 1.6, color: "var(--text)" }}>{feedback}</p>
+          <p style={{ margin: 0, lineHeight: 1.6, whiteSpace: "pre-line", color: "var(--text)" }}>{feedback}</p>
         </div>
       )}
     </div>
